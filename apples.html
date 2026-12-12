@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Поймай яблоки</title>
+<meta name="claude:search" content="Простая аркадная игра: двигайте корзину и ловите падающие яблоки, избегая камней. Управление пальцем, мышью или стрелками. Есть три жизни, счёт и рекорд.">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#dcefff;--ink:#17324d;--sky:#bfe2ff;--grass:#4f9d45;--btn:#d93a3a;--on:#fff;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1b2d;--ink:#e8f1fb;--sky:#1c3355;--grass:#2f6b35}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1b2d;--ink:#e8f1fb;--sky:#1c3355;--grass:#2f6b35}
+*{box-sizing:inherit;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:600 18px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px;gap:8px}
+header{width:100%;max-width:440px;display:flex;justify-content:space-between}
+main{position:relative;width:100%;max-width:440px;flex:1;min-height:0}
+canvas{width:100%;height:100%;display:block;border-radius:16px;background:var(--sky);touch-action:none}
+#menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px}
+#menu[hidden]{display:none}
+button{font:700 20px system-ui,sans-serif;background:var(--btn);color:var(--on);border:0;border-radius:40px;padding:14px 36px;cursor:pointer}
+</style>
+</head>
+<body>
+<header><span id="score"></span><span id="lives"></span><span id="best"></span></header>
+<main>
+<canvas id="c" aria-label="Игровое поле"></canvas>
+<div id="menu"><h1 id="title">Поймай яблоки</h1><p id="msg">Двигайте корзину пальцем или стрелками. Камни не ловите!</p><button id="start">Играть</button></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),c=$('c'),g=c.getContext('2d');
+let w,h,x,items,score=0,lives=3,best=0,on=false,last=0,wait=0,key=0;
+try{best=+localStorage.getItem('best')||0}catch(e){}
+function size(){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;w=r.width;h=r.height;c.width=w*d;c.height=h*d;g.setTransform(d,0,0,d,0,0);x=w/2;draw()}
+function hud(){$('score').textContent='Счёт: '+score;$('lives').textContent='❤️'.repeat(lives);$('best').textContent='Рекорд: '+best}
+function draw(){g.clearRect(0,0,w,h);g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--grass');g.fillRect(0,h-24,w,24);
+g.textAlign='center';g.textBaseline='middle';g.fillStyle='#000';g.font='38px serif';
+(items||[]).forEach(i=>g.fillText(i.bad?'🪨':'🍎',i.x,i.y));g.font='64px serif';g.fillText('🧺',x,h-48)}
+function loop(t){if(!on)return;const dt=Math.min((t-last)/1000,.04);last=t;
+x=Math.max(32,Math.min(w-32,x+key*420*dt));wait-=dt;
+if(wait<=0){items.push({x:24+Math.random()*(w-48),y:-20,bad:Math.random()<.22});wait=Math.max(.4,1-score*.015)}
+items=items.filter(i=>{i.y+=(170+score*6)*dt;
+if(i.y>h-70&&i.y<h-30&&Math.abs(i.x-x)<42){if(i.bad)lives--;else score++;return false}
+if(i.y>h-24){if(!i.bad)lives--;return false}return true});
+lives=Math.max(lives,0);
+if(score>best){best=score;try{localStorage.setItem('best',best)}catch(e){}}
+hud();draw();
+if(!lives){on=false;$('title').textContent='Игра окончена';$('msg').textContent='Ваш счёт: '+score;$('start').textContent='Ещё раз';$('menu').hidden=false;return}
+requestAnimationFrame(loop)}
+$('start').onclick=()=>{items=[];score=0;lives=3;wait=0;key=0;x=w/2;on=true;$('menu').hidden=true;hud();last=performance.now();requestAnimationFrame(loop)};
+const move=e=>{if(on)x=e.clientX-c.getBoundingClientRect().left};
+c.onpointerdown=c.onpointermove=move;
+onkeydown=e=>{if(e.key==='ArrowLeft')key=-1;if(e.key==='ArrowRight')key=1};
+onkeyup=e=>{if(e.key.startsWith('Arrow'))key=0};
+onresize=size;size();hud();
+</script>
+</body>
+</html>
